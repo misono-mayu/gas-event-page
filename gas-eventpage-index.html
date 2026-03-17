@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>スプレッドシート×GAS×Googleサイト連携 ── イベント特設ページ自動生成実践会</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      color: #333333;
+      background: #f5f5f5;
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    /* ヘッダー */
+    .site-header {
+      background: linear-gradient(135deg, #FF5757, #8C52FF);
+      color: #fff;
+      padding: 40px 40px 32px;
+      text-align: center;
+    }
+
+    .event-label {
+      display: inline-block;
+      background: rgba(255,255,255,0.25);
+      border: 1px solid rgba(255,255,255,0.6);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 4px 16px;
+      border-radius: 100px;
+      margin-bottom: 16px;
+    }
+
+    .event-title {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 24px;
+    }
+
+    @media (min-width: 600px) {
+      .event-title {
+        font-size: 32px;
+      }
+    }
+
+    .event-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .meta-icon {
+      font-size: 16px;
+    }
+
+    /* ナビゲーション */
+    .nav-bar {
+      background: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .nav-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+    }
+
+    .nav-tab {
+      flex: 1;
+      padding: 16px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #858585;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+      user-select: none;
+    }
+
+    .nav-tab.active {
+      color: #A51E6D;
+      border-bottom-color: #A51E6D;
+    }
+
+    .nav-tab:hover:not(.active) {
+      color: #A51E6D;
+      background: #F6E9F0;
+    }
+
+    /* メインコンテンツ */
+    .main-content {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 16px;
+    }
+
+    @media (min-width: 600px) {
+      .main-content {
+        padding: 48px 40px;
+      }
+    }
+
+    /* タブパネル */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* セクションタイトル */
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #333333;
+      border-left: 4px solid #A51E6D;
+      padding-left: 12px;
+      margin-bottom: 24px;
+    }
+
+    /* セクション間余白 */
+    .section {
+      margin-bottom: 48px;
+    }
+
+    /* 講師カード */
+    .speaker-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .speaker-cards {
+        flex-direction: row;
+      }
+    }
+
+    .speaker-card {
+      background: #F6E9F0;
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .speaker-avatar {
+      width: 56px;
+      height: 56px;
+      min-width: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FF5757, #8C52FF);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .speaker-info {
+      flex: 1;
+    }
+
+    .speaker-role {
+      font-size: 12px;
+      color: #A51E6D;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .speaker-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: #333333;
+      margin-bottom: 6px;
+    }
+
+    .speaker-affiliation {
+      font-size: 13px;
+      color: #A51E6D;
+      line-height: 1.5;
+    }
+
+    /* リンクカードグリッド */
+    .link-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .link-cards {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .link-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      border: 2px solid #EBEBEB;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .link-card.available {
+      border-color: #A51E6D;
+    }
+
+    .link-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .link-card-icon {
+      font-size: 24px;
+    }
+
+    .link-card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .link-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #333333;
+    }
+
+    .badge-pending {
+      font-size: 11px;
+      font-weight: 700;
+      background: #EBEBEB;
+      color: #858585;
+      padding: 2px 8px;
+      border-radius: 100px;
+    }
+
+    .link-card-desc {
+      font-size: 13px;
+      color: #858585;
+      line-height: 1.6;
+    }
+
+    .link-btn {
+      display: block;
+      text-align: center;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    a.link-btn.active {
+      background: #A51E6D;
+      color: #fff;
+      transition: opacity 0.2s;
+    }
+
+    a.link-btn.active:hover {
+      opacity: 0.85;
+    }
+
+    span.link-btn.pending {
+      background: #EBEBEB;
+      color: #ADADAD;
+      cursor: not-allowed;
+    }
+
+    /* 事前準備 */
+    .checklist {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      border: 1px solid #EBEBEB;
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #EBEBEB;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .checklist-item:last-child {
+      border-bottom: none;
+    }
+
+    .check-icon {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 50%;
+      background: #F6E9F0;
+      color: #A51E6D;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    /* プログラムテーブル */
+    .program-table-wrap {
+      overflow-x: auto;
+    }
+
+    .program-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .program-table thead tr {
+      background: linear-gradient(135deg, #FF5757, #8C52FF);
+      color: #fff;
+    }
+
+    .program-table thead th {
+      padding: 14px 16px;
+      text-align: left;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .program-table tbody tr {
+      border-bottom: 1px solid #EBEBEB;
+      transition: background 0.15s;
+    }
+
+    .program-table tbody tr:hover {
+      background: #F6E9F0;
+    }
+
+    .program-table tbody td {
+      padding: 14px 16px;
+      vertical-align: top;
+      line-height: 1.6;
+    }
+
+    .program-table .td-time {
+      color: #A51E6D;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .program-table .td-section {
+      font-weight: 700;
+      min-width: 160px;
+    }
+
+    .program-table .td-total {
+      text-align: right;
+      font-weight: 700;
+      color: #A51E6D;
+      padding: 14px 16px;
+    }
+
+    .program-note {
+      margin-top: 16px;
+      font-size: 13px;
+      color: #858585;
+      text-align: right;
+    }
+
+    /* フッター */
+    .site-footer {
+      background: #333333;
+      color: #999999;
+      text-align: center;
+      padding: 24px 16px;
+      font-size: 12px;
+      margin-top: 32px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header class="site-header">
+    <div class="event-label">実践会</div>
+    <h1 class="event-title">スプレッドシート×GAS×Googleサイト連携<br>イベント特設ページ自動生成実践会</h1>
+    <div class="event-meta">
+      <div class="meta-item">
+        <span class="meta-icon">📅</span>
+        <span>2026年3月20日（金）19:00〜21:00</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-icon">📍</span>
+        <span>東京都新宿区</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ナビゲーション -->
+  <nav class="nav-bar">
+    <div class="nav-inner">
+      <div class="nav-tab active" data-tab="home">ホーム</div>
+      <div class="nav-tab" data-tab="program">プログラム</div>
+      <div class="nav-tab" data-tab="news">お知らせ</div>
+    </div>
+  </nav>
+
+  <!-- メインコンテンツ -->
+  <main class="main-content">
+
+    <!-- ホームタブ -->
+    <div class="tab-panel active" id="tab-home">
+
+      <!-- 登壇者紹介 -->
+      <section class="section">
+        <h2 class="section-title">登壇者</h2>
+        <div class="speaker-cards">
+          <div class="speaker-card">
+            <div class="speaker-avatar">〇</div>
+            <div class="speaker-info">
+              <div class="speaker-role">講師</div>
+              <div class="speaker-name">〇〇</div>
+              <div class="speaker-affiliation">SHIFT AI</div>
+            </div>
+          </div>
+          <div class="speaker-card">
+            <div class="speaker-avatar">△</div>
+            <div class="speaker-info">
+              <div class="speaker-role">ファシリテーター</div>
+              <div class="speaker-name">△△</div>
+              <div class="speaker-affiliation">SHIFT AI</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 資料・フォーム -->
+      <section class="section">
+        <h2 class="section-title">当日の資料・フォーム</h2>
+        <div class="link-cards">
+
+          <!-- 当日資料 -->
+          <div class="link-card">
+            <div class="link-card-header">
+              <span class="link-card-icon">📑</span>
+              <div class="link-card-title-wrap">
+                <span class="link-card-title">当日資料</span>
+                <span class="badge-pending">準備中</span>
+              </div>
+            </div>
+            <p class="link-card-desc">ワークショップで使用するスライド・コードサンプルを共有します。</p>
+            <span class="link-btn pending">URLは準備中です</span>
+          </div>
+
+          <!-- アウトプットフォーム -->
+          <div class="link-card">
+            <div class="link-card-header">
+              <span class="link-card-icon">✏️</span>
+              <div class="link-card-title-wrap">
+                <span class="link-card-title">アウトプットフォーム</span>
+                <span class="badge-pending">準備中</span>
+              </div>
+            </div>
+            <p class="link-card-desc">「自分の業務でどう使えるか」を言語化して記録するフォームです。</p>
+            <span class="link-btn pending">URLは準備中です</span>
+          </div>
+
+          <!-- X（Twitter）投稿 -->
+          <div class="link-card">
+            <div class="link-card-header">
+              <span class="link-card-icon">𝕏</span>
+              <div class="link-card-title-wrap">
+                <span class="link-card-title">X（Twitter）に投稿する</span>
+                <span class="badge-pending">準備中</span>
+              </div>
+            </div>
+            <p class="link-card-desc">参加報告・学びをシェアしてください。ハッシュタグ準備中。</p>
+            <span class="link-btn pending">URLは準備中です</span>
+          </div>
+
+          <!-- アンケートフォーム -->
+          <div class="link-card">
+            <div class="link-card-header">
+              <span class="link-card-icon">📋</span>
+              <div class="link-card-title-wrap">
+                <span class="link-card-title">アンケートフォーム</span>
+                <span class="badge-pending">準備中</span>
+              </div>
+            </div>
+            <p class="link-card-desc">イベント終了後にご回答ください。次回改善に活用します。</p>
+            <span class="link-btn pending">URLは準備中です</span>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 事前準備のお願い -->
+      <section class="section">
+        <h2 class="section-title">事前準備のお願い</h2>
+        <div class="checklist">
+          <div class="checklist-item">
+            <div class="check-icon">1</div>
+            <div>
+              <strong>Googleアカウントを準備する</strong><br>
+              当日はGoogleスプレッドシート・Google Apps Script・Googleサイトを使用します。Googleアカウントへのログインを事前にご確認ください。
+            </div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-icon">2</div>
+            <div>
+              <strong>PCを持参する</strong><br>
+              ハンズオン形式のため、必ずノートPCをお持ちください。スマートフォン・タブレットは作業が困難です。
+            </div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-icon">3</div>
+            <div>
+              <strong>ブラウザ（Chrome推奨）を用意する</strong><br>
+              Google Apps Scriptの動作確認のため、Google Chromeのご使用を推奨します。
+            </div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-icon">4</div>
+            <div>
+              <strong>事前にGoogleサイトを開いておく（任意）</strong><br>
+              当日の操作をスムーズに行うため、<a href="https://sites.google.com" target="_blank" style="color:#A51E6D;">Google サイト（sites.google.com）</a>にアクセスできる状態にしておくと安心です。
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+    <!-- /ホームタブ -->
+
+    <!-- プログラムタブ -->
+    <div class="tab-panel" id="tab-program">
+
+      <section class="section">
+        <h2 class="section-title">実施プログラム</h2>
+        <div class="program-table-wrap">
+          <table class="program-table">
+            <thead>
+              <tr>
+                <th>時間（分）</th>
+                <th>セクション名</th>
+                <th>内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="td-time">10分</td>
+                <td class="td-section">オープニング</td>
+                <td>本日のゴールと全体の仕組みの説明。「コードが読める必要はない」という前提を共有</td>
+              </tr>
+              <tr>
+                <td class="td-time">15分</td>
+                <td class="td-section">仕組みの全体像を理解する</td>
+                <td>スプレッドシート・GAS・Googleサイトの関係を図解で整理。専門用語を使わず説明</td>
+              </tr>
+              <tr>
+                <td class="td-time">15分</td>
+                <td class="td-section">スプレッドシートを設計する</td>
+                <td>イベント情報を管理するシートの構成を作成（列名・データ例を一緒に入力）</td>
+              </tr>
+              <tr>
+                <td class="td-time">35分</td>
+                <td class="td-section">GAS の Web アプリを作る</td>
+                <td>完成コードを提供し、各行の意味を解説しながら写経・実行</td>
+              </tr>
+              <tr>
+                <td class="td-time">15分</td>
+                <td class="td-section">Googleサイトと連携させる</td>
+                <td>Web アプリのデプロイ・サイトへの反映を確認。エラーへの対処法も解説</td>
+              </tr>
+              <tr>
+                <td class="td-time">20分</td>
+                <td class="td-section">動作確認・応用アイデア共有</td>
+                <td>スプレッドシートを更新してサイトへの反映を体験。各自の業務への応用アイデアを発表</td>
+              </tr>
+              <tr>
+                <td colspan="2"></td>
+                <td class="td-total">合計: 約110分（休憩込み2時間枠）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="program-note">※ 進行状況によって時間配分が変わる場合があります</p>
+      </section>
+
+    </div>
+    <!-- /プログラムタブ -->
+
+    <!-- お知らせタブ -->
+    <div class="tab-panel" id="tab-news">
+
+      <section class="section">
+        <h2 class="section-title">お知らせ</h2>
+        <div class="link-cards">
+
+          <!-- 次回イベント -->
+          <div class="link-card">
+            <div class="link-card-header">
+              <span class="link-card-icon">📅</span>
+              <div class="link-card-title-wrap">
+                <span class="link-card-title">次回イベントのお知らせ</span>
+                <span class="badge-pending">準備中</span>
+              </div>
+            </div>
+            <p class="link-card-desc">次回の開催情報が決まり次第こちらでご案内します。お楽しみに！</p>
+            <span class="link-btn pending">URLは準備中です</span>
+          </div>
+
+          <!-- Discord -->
+          <div class="link-card">
+            <div class="link-card-header">
+              <span class="link-card-icon">💬</span>
+              <div class="link-card-title-wrap">
+                <span class="link-card-title">匿名で安心！みんなで育てる「最強のAIパートナー」育成プロジェクト</span>
+                <span class="badge-pending">準備中</span>
+              </div>
+            </div>
+            <p class="link-card-desc">あなたの「困りごと」や「質問」がコミュニティ全体の財産になります。「こんな初歩的なことを聞いていいの？」そんな心配は無用です。誰にも見られない完全なプライベート空間で質問できます。</p>
+            <span class="link-btn pending">URLは準備中です</span>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+    <!-- /お知らせタブ -->
+
+  </main>
+
+  <!-- フッター -->
+  <footer class="site-footer">
+    <p>SHIFT AI リアルイベントチーム &copy; 2026</p>
+  </footer>
+
+  <script>
+    // タブ切り替え
+    const tabs = document.querySelectorAll('.nav-tab');
+    const panels = document.querySelectorAll('.tab-panel');
+
+    tabs.forEach(function(tab) {
+      tab.addEventListener('click', function() {
+        const target = this.dataset.tab;
+
+        tabs.forEach(function(t) { t.classList.remove('active'); });
+        panels.forEach(function(p) { p.classList.remove('active'); });
+
+        this.classList.add('active');
+        document.getElementById('tab-' + target).classList.add('active');
+      });
+    });
+  </script>
+
+</body>
+</html>
